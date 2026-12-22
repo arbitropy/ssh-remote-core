@@ -1,15 +1,14 @@
 #!/usr/bin/env bash
-# Mock SSH environment for pi-ssh-remote integration tests.
+# Mock SSH environment for ssh-remote-core and the products built on it (pi-ssh-remote, cc-ssh-remote).
+# Builds three local sshds, keys, an OpenSSH client config with known_hosts, host trees and the env a test run needs.
+# It knows nothing about pi or Claude Code: products wrap it for their own setup (models.json, plugin dirs, ...).
 # The OpenSSH client config and known_hosts live in $ROOT/home/.ssh; SSH_REMOTE_SSH_CONFIG points ssh-remote at them.
+# $MOCK_STATE_DIR (default $ROOT/agent) is the products' state directory: catalog, memories, the legacy known-hosts file.
 # Usage: mock-env.sh {up [--no-known-hosts] | down | status | env | reset-state | flow | prod-sum | logout-all DIR...}
 set -euo pipefail
 
 ROOT="${MOCK_ROOT:-/tmp/pi-ssh-mock}"
-MOCK_PROVIDER="${MOCK_PROVIDER:-islam}"
-MOCK_MODEL="${MOCK_MODEL:-qwen3.8-27b}"
-MOCK_MODELS_JSON="${MOCK_MODELS_JSON:-/mnt/data/work/Personal/pi-env/profiles/main/models.json}"
-PI_SSH_EXT="${PI_SSH_EXT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)/index.ts}"
-PI_BIN="${PI_BIN:-/mnt/data/work/Personal/pi-env/node_modules/.bin/pi}"
+STATE_DIR="${MOCK_STATE_DIR:-$ROOT/agent}"
 SSHD=/usr/bin/sshd
 SERVERS=(prod:2231 staging:2232 bench:2233)
 ME="$(id -un)"
@@ -189,25 +188,9 @@ host_hash_hex() { # pubkey file -> lowercase hex sha256 of key blob
   awk '{print $2}' "$1" | base64 -d | sha256sum | awk '{print $1}'
 }
 
-build_agent() { # $1 = skip known hosts (0/1)
-  local a="$ROOT/agent" s name port
+build_state() { # $1 = skip known hosts (0/1)
+  local a="$STATE_DIR" s name port
   mkdir -p "$a"
-  # models.json: only the selected provider (never echoed)
-  node -e '
-    const fs = require("fs");
-    const [src, dst, prov] = process.argv.slice(1);
-    const j = JSON.parse(fs.readFileSync(src, "utf8"));
-    if (!j.providers || !j.providers[prov]) { console.error("provider not found: " + prov); process.exit(1); }
-    const out = { ...j, providers: { [prov]: j.providers[prov] } };
-    fs.writeFileSync(dst, JSON.stringify(out, null, 2) + "\n", { mode: 0o600 });
-  ' "$MOCK_MODELS_JSON" "$a/models.json" "$MOCK_PROVIDER" || die "failed to build models.json"
-  node -e '
-    const [dst, prov, model] = process.argv.slice(1);
-    require("fs").writeFileSync(dst, JSON.stringify({
-      defaultProvider: prov, defaultModel: model, quietStartup: "header",
-      enableInstallTelemetry: false, defaultTools: ["+grep", "+find", "+ls"], packages: []
-    }, null, 2) + "\n");
-  ' "$a/settings.json" "$MOCK_PROVIDER" "$MOCK_MODEL"
   if [[ $1 == 0 ]]; then
     local entries=()
     for s in "${SERVERS[@]}"; do
@@ -261,7 +244,7 @@ cmd_up() {
   for s in "${SERVERS[@]}"; do build_host_tree "${s%%:*}"; done
   build_local_project
   build_home "$skip"
-  build_agent "$skip"
+  build_state "$skip"
   for s in "${SERVERS[@]}"; do
     name="${s%%:*}"; port="${s##*:}"
     stop_server "$name"
@@ -297,18 +280,16 @@ cmd_status() {
 cmd_env() {
   cat <<ENV
 export HOME='$ROOT/home'
-export PI_CODING_AGENT_DIR='$ROOT/agent'
 export MOCK_ROOT='$ROOT'
+export MOCK_STATE_DIR='$STATE_DIR'
 export SSH_REMOTE_SSH_CONFIG='$ROOT/home/.ssh/config'
-export PI_SSH_EXT='$PI_SSH_EXT'
-export PI_BIN='$PI_BIN'
 export MOCK_LOCAL_PROJECT='$ROOT/local/project'
 ENV
 }
 
 cmd_reset_state() {
-  rm -rf "$ROOT/agent/ssh-remote-config.json" "$ROOT/agent/ssh-remote-config.v1.backup.json" "$ROOT/agent/ssh-remote-memories" "$ROOT/agent/sessions"
-  echo "extension state reset in $ROOT/agent"
+  rm -rf "$STATE_DIR/ssh-remote-config.json" "$STATE_DIR/ssh-remote-config.v1.backup.json" "$STATE_DIR/ssh-remote-memories" "$STATE_DIR/sessions"
+  echo "extension state reset in $STATE_DIR"
 }
 
 # Checksum of the prod app tree (file names and contents, without .git); `flow` stores it for check-flow.sh.

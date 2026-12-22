@@ -1,4 +1,4 @@
-// Shared by the tests that talk to the mock sshds (test/harness/mock-env.sh up) through the OpenSSH transport.
+// Shared by the tests that talk to the mock sshds (harness/mock-env.sh up) through the OpenSSH transport.
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { connect } from "node:net";

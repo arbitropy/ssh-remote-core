@@ -1,0 +1,117 @@
+{
+  "name": "ssh-remote-core",
+  "version": "0.1.0",
+  "description": "Shared core of pi-ssh-remote and cc-ssh-remote: OpenSSH transport with shared logins, project catalog, guards, remote exec, search, copy and git status.",
+  "type": "module",
+  "author": "Yutong Bian",
+  "license": "MIT",
+  "keywords": [
+    "ssh",
+    "remote-development",
+    "openssh",
+    "pi-ssh-remote",
+    "cc-ssh-remote"
+  ],
+  "exports": {
+    "./atomic-write": {
+      "types": "./src/atomic-write.ts",
+      "default": "./dist/atomic-write.js"
+    },
+    "./catalog": {
+      "types": "./src/catalog.ts",
+      "default": "./dist/catalog.js"
+    },
+    "./context": {
+      "types": "./src/context.ts",
+      "default": "./dist/context.js"
+    },
+    "./copy": {
+      "types": "./src/copy.ts",
+      "default": "./dist/copy.js"
+    },
+    "./exec": {
+      "types": "./src/exec.ts",
+      "default": "./dist/exec.js"
+    },
+    "./gitstatus": {
+      "types": "./src/gitstatus.ts",
+      "default": "./dist/gitstatus.js"
+    },
+    "./guard": {
+      "types": "./src/guard.ts",
+      "default": "./dist/guard.js"
+    },
+    "./memory": {
+      "types": "./src/memory.ts",
+      "default": "./dist/memory.js"
+    },
+    "./pool": {
+      "types": "./src/pool.ts",
+      "default": "./dist/pool.js"
+    },
+    "./remote-search": {
+      "types": "./src/remote-search.ts",
+      "default": "./dist/remote-search.js"
+    },
+    "./shell": {
+      "types": "./src/shell.ts",
+      "default": "./dist/shell.js"
+    },
+    "./ssh/binary": {
+      "types": "./src/ssh/binary.ts",
+      "default": "./dist/ssh/binary.js"
+    },
+    "./ssh/config": {
+      "types": "./src/ssh/config.ts",
+      "default": "./dist/ssh/config.js"
+    },
+    "./ssh/login-errors": {
+      "types": "./src/ssh/login-errors.ts",
+      "default": "./dist/ssh/login-errors.js"
+    },
+    "./ssh/openssh": {
+      "types": "./src/ssh/openssh.ts",
+      "default": "./dist/ssh/openssh.js"
+    },
+    "./ssh/verify": {
+      "types": "./src/ssh/verify.ts",
+      "default": "./dist/ssh/verify.js"
+    },
+    "./transfer": {
+      "types": "./src/transfer.ts",
+      "default": "./dist/transfer.js"
+    },
+    "./truncate": {
+      "types": "./src/truncate.ts",
+      "default": "./dist/truncate.js"
+    },
+    "./ssh/askpass-helper.mjs": "./dist/ssh/askpass-helper.mjs",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "harness",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": "github:arbitropy/ssh-remote-core",
+  "homepage": "https://github.com/arbitropy/ssh-remote-core#readme",
+  "bugs": {
+    "url": "https://github.com/arbitropy/ssh-remote-core/issues"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ssh2": "1.17.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
